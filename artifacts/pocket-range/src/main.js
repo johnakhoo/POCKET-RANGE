@@ -55,6 +55,7 @@ const sheetsMount = $('sheets');
 const canvas = $('range-canvas');
 const stage = $('stage');
 const renderer = createRangeRenderer(canvas);
+document.addEventListener('pocket-range:theme-change', () => renderer && renderer.refreshPalette());
 const nearestTarget = (yd) => TARGETS.reduce((a, t) => (Math.abs(t.yards - yd) < Math.abs(a.yards - yd) ? t : a)).yards;
 const manualInputs = () => ({ power: manual.power, aimDeg: manual.aimDeg, shape: SHAPES.find((s) => s.value === manual.shapeKey).shape, club: manual.club });
 const syncAimPreview = () => {
@@ -185,7 +186,7 @@ $('dock-metrics').append(dockShots.el, dockBest.el, dockAvg.el, sessionBtn);
 /* ---------- Help sheet ---------- */
 const helpBody = h('div', 'sheet__body');
 const helpBadge = h('div', 'row row--between');
-helpBadge.append(h('p', 'prose', 'A quiet range for a short break.'), Chip({ label: 'Phase 3', tone: 'accent' }).el);
+helpBadge.append(h('p', 'prose', 'A quiet range for a short break.'), Chip({ label: 'Phase 4', tone: 'accent' }).el);
 const steps = h('ol', 'steps');
 [
   'Put your thumb on the ball and drag upward. Longer drags hit harder.',

@@ -12,7 +12,7 @@
 .wordmark { display: flex; align-items: center; gap: var(--sp-2); }
 .wordmark__mark {
   width: 14px; height: 14px; border-radius: 50%;
-  border: 2px solid var(--c-forest); box-shadow: inset 0 0 0 3px var(--c-paper), inset 0 0 0 7px var(--c-accent);
+  border: 2px solid var(--c-forest); box-shadow: var(--sh-wordmark);
 }
 .wordmark__text { font-size: var(--fs-xs); font-weight: var(--fw-bold); letter-spacing: var(--tracking-wide); color: var(--c-forest); }
 .app-header__meta { display: flex; gap: var(--sp-2); }
@@ -30,11 +30,11 @@
   display: inline-flex; align-items: center; gap: var(--sp-2);
   padding: var(--sp-1) var(--sp-3); border-radius: var(--r-pill);
   font-size: var(--fs-2xs); font-weight: var(--fw-bold); letter-spacing: var(--tracking-wide); text-transform: uppercase;
-  color: var(--range-label); background: rgba(0, 0, 0, 0.22); pointer-events: none; white-space: nowrap;
+  color: var(--range-label); background: var(--c-hint-bg); pointer-events: none; white-space: nowrap;
 }
 .range__hint-arrow {
   width: 8px; height: 8px; border-left: 2px solid currentColor; border-top: 2px solid currentColor;
-  transform: translateY(2px) rotate(45deg); animation: hint-rise 1.8s var(--ease-in-out) infinite;
+  transform: translateY(2px) rotate(45deg); animation: hint-rise var(--dur-hint) var(--ease-in-out) infinite;
 }
 @keyframes hint-rise { 0%, 100% { transform: translateY(2px) rotate(45deg); opacity: 0.5; } 50% { transform: translateY(-2px) rotate(45deg); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .range__hint-arrow { animation: none; } }

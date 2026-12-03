@@ -1,0 +1,31 @@
+.inspect-layer { position: fixed; inset: 0; z-index: var(--z-inspect); pointer-events: none; }
+.inspect-layer[hidden] { display: none; }
+.inspect-hit { position: absolute; border: var(--border-thin) solid var(--c-inspect); background: var(--c-inspect-wash); }
+.inspect-hit.is-small { border: var(--border-thick) dashed var(--c-danger); }
+.inspect-hit span {
+  position: absolute; top: 0; right: 0; max-width: 100%;
+  background: var(--c-danger); color: var(--c-on-danger);
+  font: var(--fw-bold) var(--fs-2xs) var(--font-mono); white-space: nowrap;
+}
+.inspect-report {
+  position: absolute; left: var(--sp-3); right: var(--sp-3);
+  top: calc(var(--safe-top) + var(--header-h) + var(--sp-1));
+  max-width: var(--sheet-max); margin-inline: auto; padding: var(--sp-2) var(--sp-3);
+  background: var(--c-paper-raised); color: var(--c-ink);
+  border: var(--border-thin) solid var(--c-inspect); border-radius: var(--r-sm);
+  box-shadow: var(--sh-2); font: var(--fw-medium) var(--fs-2xs) / var(--lh-body) var(--font-mono);
+  white-space: pre-line;
+}
+.inspect-safe { position: absolute; background: var(--c-safe-wash); }
+.inspect-safe--top { inset: 0 0 auto; height: var(--safe-top); }
+.inspect-safe--bottom { inset: auto 0 0; height: var(--safe-bottom); }
+.inspect-safe--left { inset: 0 auto 0 0; width: var(--safe-left); }
+.inspect-safe--right { inset: 0 0 0 auto; width: var(--safe-right); }
+
+/* Compact navigation leaves the tee and the lower thumb-zone actions intact. */
+.app-header { padding-inline: var(--sp-3); }
+.app-header__meta { gap: 0; align-items: center; }
+.header-inspect, .header-kit { font-size: var(--fs-xs); padding-inline: var(--sp-2); text-decoration: none; }
+.header-shot-chip { display: none; } /* The same live count remains in the dock. */
+.wordmark__text { letter-spacing: var(--tracking-header); }
+.is-kit .inspect-report { top: calc(var(--safe-top) + var(--header-h) + var(--sp-10)); }

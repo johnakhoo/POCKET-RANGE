@@ -4,7 +4,7 @@ let uid = 0;
  * @param {{label:string, options:{value:string,label:string}[], value?:string,
  *   onChange?:(value:string)=>void}} opts
  */
-export function SegmentedControl({ label, options, value, onChange } = {}) {
+export function SegmentedControl({ label, options, value, onChange, disabled = false } = {}) {
   const id = `seg-${++uid}`;
   const root = document.createElement('div');
   root.className = 'seg';
@@ -16,13 +16,14 @@ export function SegmentedControl({ label, options, value, onChange } = {}) {
   group.className = 'seg__group';
   group.setAttribute('role', 'radiogroup');
   group.setAttribute('aria-labelledby', lab.id);
+  group.setAttribute('aria-disabled', String(disabled));
   group.style.setProperty('--seg-count', String(options.length));
   const thumb = document.createElement('span');
   thumb.className = 'seg__thumb';
   thumb.setAttribute('aria-hidden', 'true');
   group.append(thumb);
 
-  let current = value ?? options[0].value;
+  let current = value === null ? null : value ?? options[0]?.value;
   const buttons = options.map((opt) => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -30,16 +31,18 @@ export function SegmentedControl({ label, options, value, onChange } = {}) {
     b.setAttribute('role', 'radio');
     b.dataset.value = opt.value;
     b.textContent = opt.label;
+    b.disabled = disabled;
     b.addEventListener('click', () => set(opt.value, true));
     group.append(b);
     return b;
   });
 
   group.addEventListener('keydown', (e) => {
+    if (disabled || !options.length) return;
     const idx = options.findIndex((o) => o.value === current);
     let next = idx;
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (idx + 1) % options.length;
-    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (idx - 1 + options.length) % options.length;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (Math.max(0, idx) - 1 + options.length) % options.length;
     else if (e.key === 'Home') next = 0;
     else if (e.key === 'End') next = options.length - 1;
     else return;
@@ -50,10 +53,11 @@ export function SegmentedControl({ label, options, value, onChange } = {}) {
 
   function set(v, emit) {
     current = v;
+    thumb.hidden = !options.some((o) => o.value === v);
     buttons.forEach((b, i) => {
       const on = b.dataset.value === v;
       b.setAttribute('aria-checked', String(on));
-      b.tabIndex = on ? 0 : -1;
+      b.tabIndex = !disabled && (on || (v === null && i === 0)) ? 0 : -1;
       if (on) thumb.style.transform = `translateX(${i * 100}%)`;
     });
     if (emit && onChange) onChange(v);

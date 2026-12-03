@@ -9,7 +9,7 @@
   transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-base) var(--ease-out),
     border-color var(--dur-base) var(--ease-out);
 }
-.btn:active { transform: scale(0.96); }
+.btn:active { transform: translateY(var(--press-offset)); }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 .btn:focus-visible { box-shadow: var(--sh-focus); border-radius: var(--r-pill); }
 .btn--primary { background: var(--c-forest); color: var(--c-on-forest); }
@@ -137,7 +137,7 @@
   opacity: 0; transform: translateY(8px);
   transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
 }
-.toast--accent { box-shadow: inset 3px 0 0 var(--c-accent), var(--sh-2); }
+.toast--accent { box-shadow: var(--sh-toast-accent); }
 .toast.is-in { opacity: 1; transform: none; }
 
 /* ---------- BottomSheet: snap mode (opt-in) ---------- */
@@ -171,3 +171,15 @@
 .sheet--snap.is-peek .sheet__body { overflow: hidden; }
 .sheet--snap.is-peek .session-details { display: none; }
 .btn--danger { background: var(--c-danger); color: var(--c-on-danger); }
+
+/* ---------- Kit preview states (forced visual state on real modules) ---------- */
+.btn[data-preview-state="pressed"] { transform: translateY(var(--press-offset)); }
+.btn[data-preview-state="focus"] { box-shadow: var(--sh-focus); }
+.seg[data-preview-state="focus"] .seg__opt[aria-checked="true"] { box-shadow: var(--sh-focus); }
+.seg[data-preview-state="pressed"] .seg__opt[aria-checked="true"] { transform: translateY(var(--press-offset)); }
+.slider[data-preview-state="focus"] .slider__input::-webkit-slider-thumb { box-shadow: var(--sh-focus); }
+.slider[data-preview-state="focus"] .slider__input::-moz-range-thumb { box-shadow: var(--sh-focus); }
+.slider__input:disabled { cursor: not-allowed; opacity: 0.45; }
+.seg__opt:disabled { cursor: not-allowed; opacity: 0.45; }
+.slider[data-preview-state="pressed"] .slider__input::-webkit-slider-thumb { box-shadow: var(--sh-focus); transform: scale(1.08); }
+.slider[data-preview-state="pressed"] .slider__input::-moz-range-thumb { box-shadow: var(--sh-focus); transform: scale(1.08); }

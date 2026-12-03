@@ -13,8 +13,13 @@
   --c-line: rgba(36, 39, 42, 0.12);
   --c-line-strong: rgba(36, 39, 42, 0.24);
   --c-accent: #d0782c;
+  --c-on-accent: #121614;
   --c-focus: #d0782c;
   --c-scrim: rgba(22, 26, 24, 0.38);
+  --c-inspect: #1f74ad;
+  --c-inspect-wash: rgba(31, 116, 173, 0.08);
+  --c-safe-wash: rgba(208, 120, 44, 0.32);
+  --c-hint-bg: rgba(0, 0, 0, 0.22);
   --c-danger: #a3412a;
   --c-on-danger: #faf8f3;
   --c-warn-bg: rgba(208, 120, 44, 0.14);
@@ -56,6 +61,7 @@
   --fw-medium: 560;
   --fw-bold: 700;
   --tracking-wide: 0.14em;
+  --tracking-header: 0.09em;
   --tracking-tight: -0.01em;
   --lh-tight: 1.15;
   --lh-body: 1.45;
@@ -85,18 +91,23 @@
   --r-lg: 18px;
   --r-xl: 26px;
   --r-pill: 999px;
+  --r-circle: 50%;
 
   /* shadows — tinted, low */
   --sh-1: 0 1px 2px rgba(31, 61, 48, 0.08);
   --sh-2: 0 2px 8px rgba(31, 61, 48, 0.08), 0 1px 2px rgba(31, 61, 48, 0.06);
   --sh-sheet: 0 -8px 32px rgba(31, 61, 48, 0.16);
   --sh-focus: 0 0 0 3px var(--c-focus);
+  --sh-swatch: inset 0 0 0 1px var(--c-line-strong);
+  --sh-wordmark: inset 0 0 0 3px var(--c-paper), inset 0 0 0 7px var(--c-accent);
+  --sh-toast-accent: inset 3px 0 0 var(--c-accent), var(--sh-2);
 
   /* motion */
   --dur-fast: 120ms;
   --dur-base: 220ms;
   --dur-slow: 380ms;
   --dur-toast: 2800ms;
+  --dur-hint: 1800ms;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-in-out: cubic-bezier(0.6, 0, 0.3, 1);
   --ease-spring: cubic-bezier(0.3, 1.3, 0.5, 1);
@@ -109,6 +120,17 @@
 
   --z-sheet: 20;
   --z-toast: 30;
+  --z-inspect: 50;
+  --border-thin: 1px;
+  --border-thick: 2px;
+  --press-offset: 1px;
+  --dur-instant: 0ms;
+  /* Kit specimen dimensions use the same token source as the range. */
+  --kit-swatch: 36px;
+  --kit-stage-min: 64px;
+  --kit-col-min: 148px;
+  --kit-motion-track: 72px;
+  --kit-motion-dot: 10px;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -125,6 +147,7 @@
     --c-line: rgba(235, 230, 218, 0.1);
     --c-line-strong: rgba(235, 230, 218, 0.22);
     --c-accent: #e3954f;
+    --c-on-accent: #121614;
     --c-focus: #e3954f;
     --c-scrim: rgba(0, 0, 0, 0.55);
     --c-danger: #e07a62;
