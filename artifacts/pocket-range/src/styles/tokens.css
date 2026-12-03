@@ -15,6 +15,11 @@
   --c-accent: #d0782c;
   --c-focus: #d0782c;
   --c-scrim: rgba(22, 26, 24, 0.38);
+  --c-danger: #a3412a;
+  --c-on-danger: #faf8f3;
+  --c-warn-bg: rgba(208, 120, 44, 0.14);
+  --chart-field: rgba(63, 106, 79, 0.08);
+  --chart-dot: #2e5443;
 
   /* range scene palette (read by canvas) */
   --range-sky: #e8e3d5;
@@ -70,6 +75,8 @@
   --header-h: 52px;
   --content-max: 520px;
   --sheet-max: 560px;
+  --sheet-handle-h: 44px;
+  --sheet-full-gap: 12px;
 
   /* radii */
   --r-xs: 4px;
@@ -120,6 +127,11 @@
     --c-accent: #e3954f;
     --c-focus: #e3954f;
     --c-scrim: rgba(0, 0, 0, 0.55);
+    --c-danger: #e07a62;
+    --c-on-danger: #121614;
+    --c-warn-bg: rgba(227, 149, 79, 0.16);
+    --chart-field: rgba(156, 194, 165, 0.07);
+    --chart-dot: #9cc2a5;
 
     --range-sky: #1a201d;
     --range-haze: #232a26;

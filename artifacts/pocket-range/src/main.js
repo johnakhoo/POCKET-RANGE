@@ -10,6 +10,8 @@ import { simulateShot } from './simulation/shot.js';
 import { attachSwipe } from './input/SwipeGesture.js';
 import { createShotPlayer } from './shot/ShotPlayer.js';
 import { ResultCard } from './ui/ResultCard.js';
+import { SessionView } from './ui/SessionView.js';
+import { createSessionStore } from './session/SessionStore.js';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, cls, text) => {
@@ -42,10 +44,9 @@ const fmtShape = (v) => (Math.abs(v) < 0.05 ? 'Straight' : `${v < 0 ? 'Draw' : '
 const reducedMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 const reducedMotion = () => !!(reducedMQ && reducedMQ.matches);
 
-// Phase 2 session: real shots, memory only. Persistence arrives in Phase 3.
-const session = { shots: [], startedAt: new Date() };
+const sessionStore = createSessionStore();
 const manual = { club: 'iron', power: 75, aimDeg: 0, shapeKey: 'straight' };
-let lastInputs = null;
+let lastInputs = sessionStore.getSnapshot().shots.at(-1)?.inputs ?? null;
 
 const toast = Toast({ mount: $('toasts') });
 const sheetsMount = $('sheets');
@@ -106,7 +107,7 @@ const player = createShotPlayer({
   onDone: (shot) => {
     stage.classList.remove('is-airborne');
     result.show(shot, { replay: shot._replay });
-    if (!shot._replay) { session.shots.push(shot); updateSession(); }
+    if (!shot._replay) { sessionStore.record(shot.inputs); updateSession(); }
     setBusy(false);
   },
 });
@@ -184,7 +185,7 @@ $('dock-metrics').append(dockShots.el, dockBest.el, dockAvg.el, sessionBtn);
 /* ---------- Help sheet ---------- */
 const helpBody = h('div', 'sheet__body');
 const helpBadge = h('div', 'row row--between');
-helpBadge.append(h('p', 'prose', 'A quiet range for a short break.'), Chip({ label: 'Phase 2', tone: 'accent' }).el);
+helpBadge.append(h('p', 'prose', 'A quiet range for a short break.'), Chip({ label: 'Phase 3', tone: 'accent' }).el);
 const steps = h('ol', 'steps');
 [
   'Put your thumb on the ball and drag upward. Longer drags hit harder.',
@@ -195,7 +196,7 @@ const steps = h('ol', 'steps');
 const helpNotice = h('div', 'notice');
 helpNotice.append(
   h('strong', '', 'Simulated, not real golf physics'),
-  h('span', '', 'Carry, offline and points come from a simple deterministic model so the same inputs always give the same shot. Shots live only in this tab for now; saving sessions and the kit page come in later phases.'),
+  h('span', '', 'Carry, offline and points use a simple deterministic model, not real golf physics. Session totals cover all shots since Reset; the last 20 shots are saved on this device when browser storage is available. Session shows any saving errors. Drag its handle or use Expand and Collapse to view your dispersion and last 10 shots.'),
 );
 helpBody.append(helpBadge, steps, helpNotice);
 const helpSheet = BottomSheet({ id: 'sheet-help', title: 'How the range works', content: helpBody, mount: sheetsMount, onOpenChange: (o) => helpBtn.setAttribute('aria-expanded', String(o)) });
@@ -229,48 +230,37 @@ ctrlBody.append(clubSeg.el, powerSl.el, aimSl.el, shapeSeg.el, hitRow, ctrlNote)
 const controlsSheet = BottomSheet({ id: 'sheet-controls', title: 'Controls', content: ctrlBody, mount: sheetsMount, onOpenChange: (o) => ctrlBtn.setAttribute('aria-expanded', String(o)) });
 
 /* ---------- Session sheet ---------- */
-const sesBody = h('div', 'sheet__body');
-const sesGrid = h('div', 'metric-grid');
-const started = session.startedAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-const sm = {
-  shots: MetricCard({ label: 'Shots', value: 0 }),
-  best: MetricCard({ label: 'Best carry', unit: 'yd' }),
-  avg: MetricCard({ label: 'Avg carry', unit: 'yd' }),
-  green: MetricCard({ label: 'On green', unit: '%' }),
-  points: MetricCard({ label: 'Points', value: 0 }),
-  last: MetricCard({ label: 'Last offline', unit: 'yd' }),
-};
-Object.values(sm).forEach((m) => sesGrid.append(m.el));
-const sesNote = h('div', 'notice');
-const sesNoteText = h('span', '', 'No shots yet. Dashes mean no data, not zero. This session lives only in this tab and is not saved yet.');
-sesNote.append(h('strong', '', `Session opened ${started}`), sesNoteText);
-sesBody.append(sesGrid, sesNote);
+const sessionView = SessionView({
+  onReset: () => {
+    if (player.playing) {
+      toast.show('Let the current shot land before resetting the session.');
+      return;
+    }
+    const snapshot = sessionStore.reset();
+    lastInputs = null;
+    result.hide();
+    renderer && renderer.setState({ landed: null, flight: null, preview: null, drag: null });
+    updateSession();
+    setBusy(false);
+    sessionSheet.el.querySelector('.sheet__handle')?.focus();
+    toast.show(snapshot.storageMessage.startsWith('Saved')
+      ? 'Session reset. Saved shots and totals cleared.'
+      : snapshot.storageMessage);
+  },
+});
 const sessionSheet = BottomSheet({
-  id: 'sheet-session', title: 'This session', content: sesBody, mount: sheetsMount,
+  id: 'sheet-session', title: 'This session', content: sessionView.el, mount: sheetsMount, snapPoints: true,
   onOpenChange: (o) => { sesBtn.setAttribute('aria-expanded', String(o)); sessionBtn.setAttribute('aria-expanded', String(o)); },
 });
 
-const onGreen = (s) => {
-  const t = TARGETS.find((x) => x.yards === s.targetYards);
-  return !!t && Math.hypot(s.carry - t.yards, s.offline - t.lateral) <= t.radius;
-};
 function updateSession() {
-  const n = session.shots.length;
-  const carries = session.shots.map((s) => s.carry);
-  const best = n ? Math.max(...carries).toFixed(1) : null;
-  const avg = n ? (carries.reduce((a, b) => a + b, 0) / n).toFixed(1) : null;
-  const last = session.shots[n - 1];
+  const snapshot = sessionStore.getSnapshot();
+  const n = snapshot.total;
   sessionChip.setLabel(`${n} shot${n === 1 ? '' : 's'}`);
   dockShots.update({ value: n });
-  dockBest.update({ value: best });
-  dockAvg.update({ value: avg });
-  sm.shots.update({ value: n });
-  sm.best.update({ value: best });
-  sm.avg.update({ value: avg });
-  sm.green.update({ value: n ? ((session.shots.filter(onGreen).length / n) * 100).toFixed(0) : null });
-  sm.points.update({ value: session.shots.reduce((a, s) => a + (s.points || 0), 0) });
-  sm.last.update(last ? { value: Math.abs(last.offline).toFixed(1), unit: `yd ${last.offline < 0 ? 'left' : last.offline > 0 ? 'right' : ''}`.trim() } : { value: null });
-  sesNoteText.textContent = 'Simulated shots from this tab only. Replays are not counted. Saving and dispersion charts arrive in a later phase.';
+  dockBest.update({ value: snapshot.best?.toFixed(1) ?? null });
+  dockAvg.update({ value: snapshot.average?.toFixed(1) ?? null });
+  sessionView.update(snapshot);
 }
 
 /* ---------- Action bar (thumb zone) ---------- */
@@ -286,11 +276,18 @@ function replay() {
   launch({ ...lastInputs }, true);
 }
 function setBusy(busy) {
-  hitBtn.disabled = busy;
+  hitBtn.disabled = busy || !renderer;
   replayBtn.disabled = busy || !lastInputs;
   ctrlReplay.disabled = busy || !lastInputs;
 }
 if (!renderer) { hitBtn.disabled = true; }
+updateSession();
+setBusy(false);
+if (lastInputs && renderer) {
+  const restored = simulateShot(lastInputs);
+  renderer.setState({ landed: restored, focusYards: restored.targetYards ?? nearestTarget(restored.carry) });
+  result.show(restored);
+}
 
 // expose dock height for toast placement
 const dock = document.querySelector('.dock');

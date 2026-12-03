@@ -23,6 +23,8 @@ A mobile-first, one-thumb golf driving range for the phone browser, built as a s
 - Preserve separation of simulation, rendering and reusable UI modules.
 - No external runtime network dependencies, including hosted fonts.
 - Future distances must say "simulated"; do not claim real golf physics or universal haptics.
+- Session totals cover all shots since Reset, while dispersion and saved shot details retain only the latest 20. This prevents totals dropping as old detail records expire.
+- Unreadable saved sessions must be left untouched until explicit Reset. Storage failures must be visible; in-memory play may continue without pretending it was saved.
 
 ## Product
 
