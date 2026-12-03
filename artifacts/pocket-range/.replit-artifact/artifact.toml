@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "POCKET RANGE"
+description = "A one-thumb golf driving range for the phone browser. Static vanilla JavaScript, Canvas 2D and a shared token-based component system, built in user-approved phases."
+version = "1.0.0"
+id = "artifacts/pocket-range"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22144
+
+[services.development]
+run = "pnpm --filter @workspace/pocket-range run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/pocket-range", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/pocket-range/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22144"
+BASE_PATH = "/"

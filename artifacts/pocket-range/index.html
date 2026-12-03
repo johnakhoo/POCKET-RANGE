@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f3efe6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121614" media="(prefers-color-scheme: dark)" />
+    <title>POCKET RANGE</title>
+    <meta name="description" content="A quiet, one-thumb driving range for your phone." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/base.css" />
+    <link rel="stylesheet" href="/src/styles/components.css" />
+    <link rel="stylesheet" href="/src/styles/app.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#actions">Skip to range controls</a>
+    <div class="app" id="app">
+      <header class="app-header">
+        <div class="wordmark" aria-label="Pocket Range">
+          <span class="wordmark__mark" aria-hidden="true"></span>
+          <span class="wordmark__text">POCKET&nbsp;RANGE</span>
+        </div>
+        <div class="app-header__meta" id="header-meta"></div>
+      </header>
+
+      <main class="range" id="range">
+        <div class="range__stage" id="stage">
+          <canvas class="range__canvas" id="range-canvas" role="img"
+            aria-label="Driving range seen from the tee. Target greens at 50, 100, 150, 200 and 250 yards."></canvas>
+          <div class="range__fallback" id="range-fallback" hidden>
+            <p>The range view needs Canvas 2D, which this browser does not provide.</p>
+          </div>
+          <p class="range__hint" id="hint"><span class="range__hint-arrow" aria-hidden="true"></span>Swipe up to hit</p>
+        </div>
+      </main>
+
+      <section class="dock" aria-label="Session and actions">
+        <div class="dock__metrics" id="dock-metrics"></div>
+        <nav class="dock__actions" id="actions" aria-label="Range actions"></nav>
+      </section>
+    </div>
+    <div id="sheets"></div>
+    <div id="toasts"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

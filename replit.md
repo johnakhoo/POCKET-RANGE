@@ -1,45 +1,48 @@
-# [Project name]
+# POCKET RANGE
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A mobile-first, one-thumb golf driving range for the phone browser, built as a static vanilla-JavaScript web app.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- Use the managed `artifacts/pocket-range: web` workflow for the app.
+- The app must not depend on the shared API server or database.
 
 ## Stack
 
-- pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- Plain HTML, CSS and JavaScript ES modules.
+- Canvas 2D for range rendering and, in the shot phase, flight.
+- Vite is development/build tooling only, not an application framework.
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/pocket-range/` contains the static app.
+- The API, database libraries and mockup sandbox are unrelated scaffold; do not wire them into this app.
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Preserve separation of simulation, rendering and reusable UI modules.
+- No external runtime network dependencies, including hosted fonts.
+- Future distances must say "simulated"; do not claim real golf physics or universal haptics.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+The user specified six phases: shell/components; shot gesture and deterministic replay; session sheet; `/kit`; accessibility/responsive/PWA; validation and build notes.
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Build one phase at a time. After each phase, check at 390×844, fix issues, then stop with a three-line summary and what to try on the phone. Wait for "continue".
+- Do not introduce React, TypeScript, JSX, React Native, Tailwind, UI libraries or animation libraries into this app.
+- Static only: no backend, accounts or database; later session persistence uses localStorage.
+- Every color, spacing step, radius, type size, shadow and motion duration/easing belongs in `tokens.css`.
+- One reusable component module each for Button, SegmentedControl, Slider, MetricCard, Chip, BottomSheet and Toast; `/kit` must reuse them.
+- Minimum 44px touch targets, safe-area support, light/dark system themes, and graceful browser API fallbacks.
+- Preserve the priority order: shot/replay, accessible alternatives, shared components with `/kit` and Inspect, then tweaks and copying.
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Do not jump to later phases without the user's "continue".
+- Publishing and offline-after-publish verification belong to the final phase, not the initial shell.
 
 ## Pointers
 
-- See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+- The user's full brief was uploaded as `Pasted-Build-an-original-polished-mobile-first-Progressive-Web_1796338597997.txt`; preserved conversation files may live under `.local/conversation-workspace/files`.
