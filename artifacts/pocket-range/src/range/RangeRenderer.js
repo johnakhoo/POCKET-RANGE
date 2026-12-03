@@ -1,16 +1,13 @@
 /**
  * RangeRenderer — pure Canvas 2D scene. No DOM UI here; it only reads palette tokens
- * from CSS custom properties and draws. Phase 1: static scene + aim preview line.
+ * from CSS custom properties and draws. Phase 2: scene, aim line, live
+ * path preview, progressive flight + tracer, landing spot and impact pulse.
  */
-export const TARGETS = [
-  { yards: 50, lateral: -9, radius: 6 },
-  { yards: 100, lateral: 11, radius: 8 },
-  { yards: 150, lateral: -13, radius: 10 },
-  { yards: 200, lateral: 8, radius: 12 },
-  { yards: 250, lateral: -4, radius: 14 },
-];
+import { TARGETS } from '../simulation/shot.js';
+import { sampleAt } from '../shot/ShotPlayer.js';
+export { TARGETS };
 
-const PALETTE_KEYS = ['sky', 'haze', 'turf', 'turf-alt', 'rough', 'green', 'green-edge', 'line', 'label', 'mat', 'ball', 'flag', 'aim'];
+const PALETTE_KEYS = ['sky', 'haze', 'turf', 'turf-alt', 'rough', 'green', 'green-edge', 'line', 'label', 'mat', 'ball', 'flag', 'aim', 'tracer', 'preview', 'landing'];
 const DEPTH = 70; // yards at which apparent size halves
 const FAR = 300;
 
@@ -22,7 +19,7 @@ export function createRangeRenderer(canvas) {
   let fontFamily = 'sans-serif';
   let labelSize = 11;
   let w = 0, h = 0, dpr = 1;
-  let state = { aimDeg: 0, focusYards: null };
+  let state = { aimDeg: 0, focusYards: null, preview: null, drag: null, flight: null, landed: null, pulse: 0 };
   let frame = 0;
 
   function readTokens() {
@@ -131,8 +128,10 @@ export function createRangeRenderer(canvas) {
     // greens, far to near
     for (const t of [...TARGETS].reverse()) drawGreen(t);
 
-    // aim preview line
-    drawAim();
+    // aim line (hidden while a live preview or flight owns the view)
+    if (!state.preview && !state.flight) drawAim();
+    if (state.landed) drawLanding(state.landed);
+    if (state.preview) drawPath(state.preview, null, palette.preview, [4, 5]);
 
     // tee mat + ball
     const tee = project(0, 0);
@@ -146,7 +145,13 @@ export function createRangeRenderer(canvas) {
     ctx.moveTo(tee.x - matW * 0.38, tee.y + matH * 0.35); ctx.lineTo(tee.x + matW * 0.38, tee.y + matH * 0.35);
     ctx.stroke();
     ctx.globalAlpha = 1;
-    const br = Math.max(6, Math.min(w, h) * 0.018);
+    const br = ballR();
+    if (state.flight) {
+      drawFlight();
+      if (state.pulse > 0) drawPulse(tee, br, state.pulse);
+      return;
+    }
+    if (state.drag) drawDrag(tee, br);
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
     ctx.beginPath(); ctx.ellipse(tee.x + br * 0.3, tee.y + br * 0.75, br * 1.05, br * 0.4, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = palette.ball;
@@ -213,6 +218,78 @@ export function createRangeRenderer(canvas) {
     ctx.stroke();
   }
 
+  const ballR = () => Math.max(6, Math.min(w, h) * 0.018);
+  const toScreen = (f) => { const p = project(Math.max(0, f.y), f.x); return { x: p.x, y: p.y - f.z * (geo().halfW / 40) * p.s, gy: p.y, s: p.s }; };
+
+  function drawPath(frames, upto, color, dash) {
+    const n = upto ? upto.i + 1 : frames.length;
+    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.setLineDash(dash || []);
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) { const p = toScreen(frames[i]); i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); }
+    if (upto) { const p = toScreen(upto); ctx.lineTo(p.x, p.y); }
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // ground shadow track
+    ctx.globalAlpha = 0.25; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i < n; i += 3) { const p = toScreen(frames[i]); i ? ctx.lineTo(p.x, p.gy) : ctx.moveTo(p.x, p.gy); }
+    ctx.stroke(); ctx.globalAlpha = 1;
+    if (!upto) { const e = toScreen(frames[frames.length - 1]); ring(e.x, e.y, 4, color); }
+  }
+
+  function ring(x, y, r, color) { ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke(); }
+
+  function drawFlight() {
+    const { frames, t, tracer } = state.flight;
+    const at = sampleAt(frames, t);
+    if (!at) return;
+    if (tracer !== false) drawPath(frames, at, palette.tracer);
+    const p = toScreen(at);
+    const r = Math.max(2.5, ballR() * (0.35 + 0.65 * p.s));
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.beginPath(); ctx.ellipse(p.x, p.gy, r, r * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = palette.ball;
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function drawLanding(l) {
+    if (l.frames && !state.flight) drawPath(l.frames, l.frames[l.frames.length - 1] && { ...l.frames[l.frames.length - 1], i: l.frames.length - 1 }, palette.tracer);
+    const p = project(Math.max(0, l.carry), l.offline);
+    const r = Math.max(4, 12 * p.s + 3);
+    ctx.fillStyle = palette.landing;
+    ctx.globalAlpha = 0.35;
+    ctx.beginPath(); ctx.ellipse(p.x, p.y, r * 1.6, r * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = palette.landing; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.ellipse(p.x, p.y, r * 1.6, r * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
+    if (!state.flight) {
+      const br = Math.max(2.5, ballR() * (0.35 + 0.65 * p.s));
+      ctx.fillStyle = palette.ball;
+      ctx.beginPath(); ctx.arc(p.x, p.y - br * 0.5, br, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function drawDrag(tee, br) {
+    const d = state.drag;
+    if (!d || d.length < 2) return;
+    ctx.strokeStyle = palette.flag; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.globalAlpha = 0.85;
+    ctx.beginPath();
+    d.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    ctx.stroke(); ctx.globalAlpha = 1;
+    ring(tee.x, tee.y, br * 2.4, palette.flag);
+    const e = d[d.length - 1];
+    ctx.fillStyle = palette.flag;
+    ctx.beginPath(); ctx.arc(e.x, e.y, 5, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function drawPulse(tee, br, k) {
+    ctx.globalAlpha = Math.max(0, k);
+    ring(tee.x, tee.y, br * (1.4 + (1 - k) * 3), palette.flag);
+    ctx.globalAlpha = 1;
+  }
+
   function roundRect(x, y, rw, rh, r) {
     ctx.beginPath();
     if (ctx.roundRect) { ctx.roundRect(x, y, rw, rh, r); return; }
@@ -227,6 +304,8 @@ export function createRangeRenderer(canvas) {
   readTokens();
   return {
     resize,
+    /** Ball on the tee in CSS px, relative to the canvas. */
+    getBall() { if (!w || !h) return null; const p = project(0, 0); return { x: p.x, y: p.y, r: ballR() }; },
     setState(next) { state = { ...state, ...next }; schedule(); },
     refreshPalette() { readTokens(); schedule(); },
   };
