@@ -15,7 +15,7 @@ const h = (tag, cls, text) => {
 };
 
 const COLOR_TOKENS = ['--c-paper', '--c-paper-raised', '--c-paper-sunk', '--c-ink', '--c-ink-soft', '--c-ink-faint',
-  '--c-forest', '--c-forest-soft', '--c-on-forest', '--c-accent', '--c-on-accent', '--c-focus', '--c-line', '--c-line-strong', '--c-danger',
+  '--c-forest', '--c-forest-soft', '--c-on-forest', '--c-accent', '--c-accent-ink', '--c-on-accent', '--c-focus', '--c-line', '--c-line-strong', '--c-danger',
   '--range-sky', '--range-turf', '--range-turf-alt', '--range-rough', '--range-green', '--range-label', '--range-flag', '--range-tracer', '--range-landing'];
 const SPACE_TOKENS = ['--sp-1', '--sp-2', '--sp-3', '--sp-4', '--sp-5', '--sp-6', '--sp-8', '--sp-10'];
 const TYPE_TOKENS = ['--font-sans', '--font-mono', '--fs-2xs', '--fs-xs', '--fs-sm', '--fs-md', '--fs-lg', '--fs-xl', '--fs-canvas-label',
@@ -202,7 +202,7 @@ export async function mountKit({ root, theme, inspect }) {
     const acc = s.accent || rgbToHex(readVar('--c-accent'));
     if (document.activeElement !== hex) hex.value = acc;
     if (/^#[0-9a-f]{6}$/i.test(acc)) color.value = acc;
-    accentHint.textContent = s.accent ? 'Custom accent' : 'Following system theme';
+    accentHint.textContent = `${s.accent ? 'Custom accent' : 'Following system theme'}. Small accent text is adjusted for contrast; focus keeps a contrasting outer ring.`;
     if (document.activeElement !== radius.el.querySelector('input')) radius.set(s.radius ?? 12);
     if (document.activeElement !== spacing.el.querySelector('input')) spacing.set(s.spacing ?? 1);
     if (document.activeElement !== motion.el.querySelector('input')) motion.set(s.motion ?? 1);
@@ -281,6 +281,7 @@ export async function mountKit({ root, theme, inspect }) {
   main.append(comps);
 
   const toastMount = h('div', 'kit-toast-mount');
+  toastMount.setAttribute('data-live-region-host', '');
   const toast = Toast({ mount: toastMount });
 
   // Button
@@ -419,7 +420,9 @@ export async function mountKit({ root, theme, inspect }) {
   foot.append(backFoot);
   main.append(foot);
 
-  root.append(header, main, toastMount);
+  root.append(header, main);
+  document.body.append(toastMount);
+  cleanups.push(() => toastMount.remove());
 
   function refresh() { renderTokens(); syncControls(); inspect?.refresh?.(); }
   refresh();

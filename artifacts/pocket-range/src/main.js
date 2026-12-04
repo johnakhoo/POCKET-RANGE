@@ -97,11 +97,12 @@ const result = ResultCard({ mount: stage });
 
 /* ---------- Shot pipeline ---------- */
 let pulseUntil = 0;
+let impactDuration = 0;
 const player = createShotPlayer({
   reducedMotion,
   onFrame: (shot, t, done) => {
     if (!renderer) return;
-    const k = reducedMotion() ? 0 : Math.max(0, 1 - t / 0.42);
+    const k = reducedMotion() || !impactDuration ? 0 : Math.max(0, 1 - t / impactDuration);
     if (done) renderer.setState({ flight: null, landed: shot, pulse: 0 });
     else renderer.setState({ flight: { frames: shot.frames, t }, pulse: k });
   },
@@ -114,9 +115,11 @@ const player = createShotPlayer({
 });
 
 function impact() {
+  impactDuration = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dur-pulse')) || 0) / 1000;
   stage.classList.add('is-impact');
   clearTimeout(pulseUntil);
-  pulseUntil = setTimeout(() => stage.classList.remove('is-impact'), 60);
+  const holdMs = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dur-impact')) || 0;
+  pulseUntil = setTimeout(() => stage.classList.remove('is-impact'), reducedMotion() ? 0 : holdMs);
   try { if (navigator.vibrate) navigator.vibrate(12); } catch (_) { /* unsupported */ }
 }
 
@@ -186,7 +189,7 @@ $('dock-metrics').append(dockShots.el, dockBest.el, dockAvg.el, sessionBtn);
 /* ---------- Help sheet ---------- */
 const helpBody = h('div', 'sheet__body');
 const helpBadge = h('div', 'row row--between');
-helpBadge.append(h('p', 'prose', 'A quiet range for a short break.'), Chip({ label: 'Phase 4', tone: 'accent' }).el);
+helpBadge.append(h('p', 'prose', 'A quiet range for a short break.'), Chip({ label: 'Phase 5', tone: 'accent' }).el);
 const steps = h('ol', 'steps');
 [
   'Put your thumb on the ball and drag upward. Longer drags hit harder.',
@@ -201,6 +204,9 @@ helpNotice.append(
 );
 helpBody.append(helpBadge, steps, helpNotice);
 const helpSheet = BottomSheet({ id: 'sheet-help', title: 'How the range works', content: helpBody, mount: sheetsMount, onOpenChange: (o) => helpBtn.setAttribute('aria-expanded', String(o)) });
+helpBody.append(h('p', 'prose', import.meta.env.PROD
+  ? 'After one online visit, this published build can work offline when your browser allows it. To install, use your browser’s Add to Home Screen or Install option if offered. Clearing site data removes the offline copy and saved shots.'
+  : 'Offline caching is enabled in the published build, not this live development preview. Install options depend on your browser. Saved shots stay in this browser; clearing site data removes them.'));
 
 /* ---------- Controls sheet ---------- */
 const ctrlBody = h('div', 'sheet__body');
@@ -226,7 +232,7 @@ const hitBtn = Button({
 const ctrlReplay = Button({ label: 'Replay last', icon: ICON.replay, disabled: true, onClick: () => { controlsSheet.close(); replay(); } });
 const hitRow = h('div', 'hit-row');
 hitRow.append(ctrlReplay, hitBtn);
-const ctrlNote = h('p', 'prose', 'These make the same simulated shots as the swipe. The range closes so you can watch the flight.');
+const ctrlNote = h('p', 'prose', 'These make the same simulated shots as the swipe. Controls close when you hit; the result is announced when the ball lands.');
 ctrlBody.append(clubSeg.el, powerSl.el, aimSl.el, shapeSeg.el, hitRow, ctrlNote);
 const controlsSheet = BottomSheet({ id: 'sheet-controls', title: 'Controls', content: ctrlBody, mount: sheetsMount, onOpenChange: (o) => ctrlBtn.setAttribute('aria-expanded', String(o)) });
 

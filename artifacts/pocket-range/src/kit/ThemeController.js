@@ -1,11 +1,11 @@
-import { readableAccent } from './color.js';
+import { readableAccent, readableSurfaceAccent } from './color.js';
 
 export const THEME_KEY = 'pocket-range.theme.v1';
 export const DEFAULT_SETTINGS = Object.freeze({ accent: null, radius: null, spacing: 1, motion: 1 });
 export const SPACING_TOKENS = ['--sp-1', '--sp-2', '--sp-3', '--sp-4', '--sp-5', '--sp-6', '--sp-8', '--sp-10'];
 export const RADIUS_TOKENS = ['--r-xs', '--r-sm', '--r-md', '--r-lg', '--r-xl'];
 export const MOTION_TOKENS = ['--dur-fast', '--dur-base', '--dur-slow', '--dur-toast', '--dur-pulse', '--dur-hint'];
-const ACCENT_TOKENS = ['--c-accent', '--c-focus', '--range-flag', '--range-landing', '--c-on-accent'];
+const ACCENT_TOKENS = ['--c-accent', '--c-focus', '--range-flag', '--range-landing', '--c-on-accent', '--c-accent-ink'];
 const OWNED = [...ACCENT_TOKENS, ...SPACING_TOKENS, ...RADIUS_TOKENS, ...MOTION_TOKENS];
 
 export function sanitizeSettings(raw = {}) {
@@ -25,7 +25,12 @@ export function changedTokens(defaults, raw) {
   const settings = sanitizeSettings(raw);
   const proposed = {};
   if (settings.accent !== null) {
-    for (const key of ACCENT_TOKENS) proposed[key] = key === '--c-on-accent' ? readableAccent(settings.accent) : settings.accent;
+    for (const key of ACCENT_TOKENS) {
+      if (key === '--c-accent-ink') {
+        if (defaults[key]) proposed[key] = settings.accent === defaults['--c-accent'] ? defaults[key]
+          : readableSurfaceAccent(settings.accent, ['--c-paper', '--c-paper-raised', '--c-paper-sunk'].map((name) => defaults[name]));
+      } else proposed[key] = key === '--c-on-accent' ? readableAccent(settings.accent) : settings.accent;
+    }
   }
   if (settings.radius !== null) {
     const delta = settings.radius - parseFloat(defaults['--r-md']);
@@ -73,7 +78,8 @@ export function createThemeController() {
     // Remove just our overrides, never unrelated layout styles such as --dock-h.
     OWNED.forEach((key) => root.style.removeProperty(key));
     const computed = getComputedStyle(root);
-    defaults = Object.fromEntries(OWNED.map((key) => [key, computed.getPropertyValue(key).trim()]));
+    defaults = Object.fromEntries([...OWNED, '--c-paper', '--c-paper-raised', '--c-paper-sunk']
+      .map((key) => [key, computed.getPropertyValue(key).trim()]));
     for (const { token, to } of changedTokens(defaults, settings)) root.style.setProperty(token, to);
     document.dispatchEvent(new CustomEvent('pocket-range:theme-change'));
     listeners.forEach((fn) => fn());

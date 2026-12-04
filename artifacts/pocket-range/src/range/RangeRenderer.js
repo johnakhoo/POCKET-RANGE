@@ -7,7 +7,7 @@ import { TARGETS } from '../simulation/shot.js';
 import { sampleAt } from '../shot/ShotPlayer.js';
 export { TARGETS };
 
-const PALETTE_KEYS = ['sky', 'haze', 'turf', 'turf-alt', 'rough', 'green', 'green-edge', 'line', 'label', 'mat', 'ball', 'flag', 'aim', 'tracer', 'preview', 'landing'];
+const PALETTE_KEYS = ['sky', 'haze', 'turf', 'turf-alt', 'rough', 'green', 'green-edge', 'line', 'label', 'label-bg', 'ball-shadow', 'ball-shade', 'flight-shadow', 'mat', 'ball', 'flag', 'aim', 'tracer', 'preview', 'landing'];
 const DEPTH = 70; // yards at which apparent size halves
 const FAR = 300;
 
@@ -18,6 +18,7 @@ export function createRangeRenderer(canvas) {
   let palette = {};
   let fontFamily = 'sans-serif';
   let labelSize = 11;
+  let labelWeight = 700, labelPadX = 4, labelPadY = 2;
   let w = 0, h = 0, dpr = 1;
   let state = { aimDeg: 0, focusYards: null, preview: null, drag: null, flight: null, landed: null, pulse: 0 };
   let frame = 0;
@@ -28,6 +29,9 @@ export function createRangeRenderer(canvas) {
     for (const k of PALETTE_KEYS) palette[k] = cs.getPropertyValue(`--range-${k}`).trim() || '#777';
     fontFamily = cs.getPropertyValue('--font-mono').trim() || 'monospace';
     labelSize = parseFloat(cs.getPropertyValue('--fs-canvas-label')) || 11;
+    labelWeight = parseFloat(cs.getPropertyValue('--fw-bold')) || 700;
+    labelPadX = parseFloat(cs.getPropertyValue('--range-label-pad-x')) || 0;
+    labelPadY = parseFloat(cs.getPropertyValue('--range-label-pad-y')) || 0;
   }
 
   function resize(cssW, cssH) {
@@ -111,7 +115,7 @@ export function createRangeRenderer(canvas) {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    ctx.font = `600 ${labelSize}px ${fontFamily}`;
+    ctx.font = `${labelWeight} ${labelSize}px ${fontFamily}`;
     ctx.textBaseline = 'middle';
     for (const t of TARGETS) {
       ctx.globalAlpha = 0.35;
@@ -152,11 +156,11 @@ export function createRangeRenderer(canvas) {
       return;
     }
     if (state.drag) drawDrag(tee, br);
-    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.fillStyle = palette['ball-shadow'];
     ctx.beginPath(); ctx.ellipse(tee.x + br * 0.3, tee.y + br * 0.75, br * 1.05, br * 0.4, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = palette.ball;
     ctx.beginPath(); ctx.arc(tee.x, tee.y, br, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(0,0,0,0.08)';
+    ctx.fillStyle = palette['ball-shade'];
     ctx.beginPath(); ctx.arc(tee.x + br * 0.25, tee.y + br * 0.25, br * 0.7, 0, Math.PI * 2); ctx.fill();
   }
 
@@ -189,8 +193,11 @@ export function createRangeRenderer(canvas) {
     const side = t.lateral < 0 ? -1 : 1;
     const lx = p.x + side * (rx + 8);
     ctx.textAlign = side < 0 ? 'right' : 'left';
+    const labelW = ctx.measureText(label).width;
+    ctx.fillStyle = palette['label-bg'];
+    ctx.fillRect((side < 0 ? lx - labelW : lx) - labelPadX, p.y - labelSize / 2 - labelPadY,
+      labelW + 2 * labelPadX, labelSize + 2 * labelPadY);
     ctx.fillStyle = palette.label;
-    ctx.globalAlpha = focused ? 1 : 0.85;
     ctx.fillText(label, lx, p.y);
     ctx.globalAlpha = 1;
   }
@@ -247,7 +254,7 @@ export function createRangeRenderer(canvas) {
     if (tracer !== false) drawPath(frames, at, palette.tracer);
     const p = toScreen(at);
     const r = Math.max(2.5, ballR() * (0.35 + 0.65 * p.s));
-    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.fillStyle = palette['flight-shadow'];
     ctx.beginPath(); ctx.ellipse(p.x, p.gy, r, r * 0.4, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = palette.ball;
     ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();

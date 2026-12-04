@@ -6,8 +6,12 @@ export function ResultCard({ mount }) {
   const el = document.createElement('section');
   el.className = 'result';
   el.setAttribute('aria-label', 'Last shot result');
-  el.setAttribute('aria-live', 'polite');
   el.hidden = true;
+  const announcement = document.createElement('p');
+  announcement.className = 'visually-hidden';
+  announcement.setAttribute('role', 'status');
+  announcement.setAttribute('aria-atomic', 'true');
+  (document.getElementById('toasts') || mount).append(announcement);
   const head = document.createElement('div');
   head.className = 'result__head';
   const title = document.createElement('span');
@@ -37,7 +41,10 @@ export function ResultCard({ mount }) {
       el.classList.remove('is-in');
       void el.offsetWidth;
       el.classList.add('is-in');
+      announcement.textContent = `${replay ? 'Replay' : 'Shot'} complete. Simulated carry ${shot.carry.toFixed(1)} yards. ${
+        off < 0.05 ? 'On the centre line' : `${off.toFixed(1)} yards ${shot.offline < 0 ? 'left' : 'right'}`
+      }. ${shot.points} points. ${shot.targetYards == null ? 'Missed the greens.' : `On the ${shot.targetYards} yard green.`}`;
     },
-    hide() { el.hidden = true; el.classList.remove('is-in'); },
+    hide() { el.hidden = true; el.classList.remove('is-in'); announcement.textContent = ''; },
   };
 }

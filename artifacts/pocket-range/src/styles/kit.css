@@ -22,7 +22,7 @@
   display: grid; gap: var(--sp-10);
 }
 .kit-intro { display: grid; gap: var(--sp-3); }
-.kit-intro__kicker { margin: 0; color: var(--c-accent); font-size: var(--fs-2xs); font-weight: var(--fw-bold); letter-spacing: var(--tracking-wide); text-transform: uppercase; }
+.kit-intro__kicker { margin: 0; color: var(--c-accent-ink); font-size: var(--fs-2xs); font-weight: var(--fw-bold); letter-spacing: var(--tracking-wide); text-transform: uppercase; }
 .kit-intro__title { margin: 0; font-size: var(--fs-xl); line-height: var(--lh-tight); letter-spacing: var(--tracking-tight); color: var(--c-forest); }
 .kit-intro__body { margin: 0; color: var(--c-ink-soft); font-size: var(--fs-sm); line-height: var(--lh-body); }
 .kit-toc { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin-left: calc(-1 * var(--sp-3)); }

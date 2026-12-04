@@ -1,3 +1,20 @@
+/** Preserve the selected hue where possible, adjusting lightness for small text. */
+export function readableSurfaceAccent(accent, surfaces) {
+  const original = parseColor(accent);
+  if (!original) return '#24272a';
+  const backgrounds = surfaces.filter((value) => parseColor(value));
+  if (!backgrounds.length) return accent;
+  const passes = (color) => backgrounds.every((bg) => contrastRatio(color, bg) >= 4.5);
+  if (passes(accent)) return accent;
+  for (let step = 1; step <= 100; step++) {
+    for (const end of [0, 255]) {
+      const mixed = original.slice(0, 3).map((v) => Math.round(v + (end - v) * step / 100));
+      const candidate = `#${mixed.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+      if (passes(candidate)) return candidate;
+    }
+  }
+  return readableAccent(backgrounds[0]);
+}
 /** Small browser-independent sRGB helpers for WCAG contrast checks. */
 export function parseColor(value) {
   if (typeof value !== 'string') return null;

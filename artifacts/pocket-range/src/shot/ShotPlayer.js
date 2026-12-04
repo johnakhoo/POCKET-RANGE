@@ -21,7 +21,8 @@ export function createShotPlayer({ onFrame, onDone, reducedMotion }) {
     playing = true;
     const start = now();
     const step = () => {
-      const t = Math.min(duration, (now() - start) / 1000);
+      // Honor a preference switched on during a flight, not only at launch.
+      const t = reducedMotion() ? duration : Math.min(duration, (now() - start) / 1000);
       onFrame(shot, t, t >= duration);
       if (t >= duration) { playing = false; onDone(shot); return; }
       raf(step);

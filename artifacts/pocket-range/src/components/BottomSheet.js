@@ -1,4 +1,5 @@
 import { Button } from './Button.js';
+import { isolateModal } from './modalEnvironment.js';
 
 const CLOSE_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const UP_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>';
@@ -81,6 +82,7 @@ export function BottomSheet({ id, title, content, mount = document.body, onOpenC
 
   let returnFocus = null;
   let hideTimer = 0;
+  let restoreEnvironment = null;
   scrim.addEventListener('click', () => api.close());
   root.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { e.preventDefault(); api.close(); return; }
@@ -99,6 +101,7 @@ export function BottomSheet({ id, title, content, mount = document.body, onOpenC
     // legacy: drag-down to dismiss on the grip/header
     let startY = null;
     head.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; startY = e.clientY; });
+    head.addEventListener('pointercancel', () => { startY = null; });
     window.addEventListener('pointerup', (e) => {
       if (startY !== null && e.clientY - startY > 60) api.close();
       startY = null;
@@ -116,7 +119,7 @@ export function BottomSheet({ id, title, content, mount = document.body, onOpenC
     const summary = body.querySelector('.session-summary');
     const bodyTop = body.offsetTop;
     const peekH = Math.min(ph, bodyTop + (summary ? summary.offsetHeight : 0) + 24);
-    const halfH = Math.max(peekH + 80, Math.min(ph, vh * 0.56));
+    const halfH = Math.min(ph, Math.max(peekH + 80, Math.min(ph, vh * 0.56)));
     return { peek: Math.max(0, ph - peekH), half: Math.max(0, ph - halfH), full: 0 };
   }
   function applySnap(name, instant) {
@@ -198,6 +201,10 @@ export function BottomSheet({ id, title, content, mount = document.body, onOpenC
       grip.addEventListener('touchcancel', (e) => finish(pt(e), true));
     }
     window.addEventListener('resize', () => { if (api.isOpen) applySnap(snap, true); });
+    document.addEventListener('pocket-range:theme-change', () => { if (api.isOpen) applySnap(snap, true); });
+    if (typeof ResizeObserver === 'function') new ResizeObserver(() => {
+      if (api.isOpen && !root.classList.contains('is-dragging')) applySnap(snap, true);
+    }).observe(panel);
   }
 
   const api = {
@@ -215,23 +222,33 @@ export function BottomSheet({ id, title, content, mount = document.body, onOpenC
       returnFocus = trigger || document.activeElement;
       clearTimeout(hideTimer);
       root.hidden = false;
+      root.removeAttribute('inert');
+      root.removeAttribute('aria-hidden');
       if (snapPoints) {
         root.classList.remove('is-peek');
         applySnap(defaultSnap, true);
       }
-      raf(() => {
-        if (snapPoints) applySnap(snap, true);
-        root.classList.add('is-open');
-        panel.focus({ preventScroll: true });
-      });
+      // Resolve the closed transform before opening, and make open state immediate
+      // so rapid keyboard/click toggles cannot queue duplicate modal environments.
+      void panel.offsetHeight;
+      root.classList.add('is-open');
+      panel.focus({ preventScroll: true });
+      restoreEnvironment = isolateModal(root, panel);
+      raf(() => { if (api.isOpen && snapPoints) applySnap(snap, true); });
       onOpenChange && onOpenChange(true);
     },
     close(restore = true) {
       if (!api.isOpen) return;
       root.classList.remove('is-open');
       if (openSheet === api) openSheet = null;
-      hideTimer = setTimeout(() => { root.hidden = true; }, durMs());
+      restoreEnvironment?.();
+      restoreEnvironment = null;
       if (restore && returnFocus && returnFocus.focus) returnFocus.focus({ preventScroll: true });
+      else if (panel.contains(document.activeElement)) document.activeElement.blur();
+      root.setAttribute('inert', '');
+      root.setAttribute('aria-hidden', 'true');
+      if (reducedMotion() || !durMs()) root.hidden = true;
+      else hideTimer = setTimeout(() => { root.hidden = true; }, durMs());
       onOpenChange && onOpenChange(false);
     },
     toggle(trigger) { api.isOpen ? api.close() : api.open(trigger); },

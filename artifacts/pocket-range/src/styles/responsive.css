@@ -1,0 +1,64 @@
+/* Structural fallbacks first; newer viewport units replace them when supported. */
+body, .kit-root { min-height: 100vh; min-height: 100dvh; }
+.app { height: 100vh; height: 100dvh; grid-template-rows: auto minmax(var(--stage-min), 1fr) auto; }
+.app-header { flex-wrap: wrap; gap: var(--sp-1); }
+.wordmark, .app-header__meta, .metric, .result, .session-summary, .sheet__body { min-width: 0; }
+.metric__value { flex-wrap: wrap; }
+.metric__num, .metric__label { overflow-wrap: anywhere; }
+.slider__head { flex-wrap: wrap; gap: var(--sp-2); }
+.slider__value { overflow-wrap: anywhere; }
+.seg__group { grid-template-columns: repeat(var(--seg-count), minmax(0, 1fr)); }
+.seg__opt { min-width: var(--hit-min); padding-inline: var(--sp-1); overflow-wrap: anywhere; }
+.sheet__panel { max-height: 82vh; max-height: 82dvh; }
+.sheet--snap .sheet__panel {
+  height: calc(100vh - var(--safe-top) - var(--sheet-full-gap));
+  height: calc(100dvh - var(--safe-top) - var(--sheet-full-gap));
+  max-height: none;
+}
+.sheet__head { touch-action: auto; }
+.sheet__title { min-width: 0; overflow-wrap: anywhere; }
+.sheet__tools { flex: none; }
+.sheet__panel:focus-visible { outline: var(--border-thick) solid var(--c-ink); outline-offset: calc(-1 * var(--border-thick)); }
+.skip-link { min-height: var(--hit-min); }
+.is-kit .kit-main, .is-kit .kit-section, .is-kit .kit-panel, .is-kit .kit-spec, .is-kit .kit-tgroup { min-width: 0; }
+.is-kit .kit-type { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+
+@media (max-width: 430px) {
+  /* Preserve every visible action label instead of squeezing icon + label pairs. */
+  .dock__actions { grid-template-columns: var(--hit-min) repeat(3, minmax(0, 1fr)); }
+  .dock__actions .btn:not(.btn--icon) { padding-inline: var(--sp-1); gap: var(--sp-1); }
+  .dock__actions .btn:not(.btn--icon) .btn__icon { display: none; }
+  .dock__metrics .metric, .result .metric, .session-summary__metrics .metric { padding-inline: var(--sp-2); }
+  .result__head { flex-wrap: wrap; }
+}
+@media (max-width: 374px) {
+  .metric--compact .metric__num { font-size: var(--fs-md); }
+  .is-kit .kit-panel, .is-kit .kit-spec { padding-inline: var(--sp-3); }
+}
+@media (orientation: landscape) and (min-width: 560px) and (max-height: 540px) {
+  .app {
+    max-width: var(--landscape-max); padding-top: 0; padding-bottom: 0;
+    grid-template-columns: minmax(0, 1fr) minmax(var(--landscape-dock-min), 0.48fr);
+    grid-template-rows: auto minmax(var(--stage-min), 1fr);
+  }
+  .app-header { grid-column: 1 / -1; }
+  .range { grid-column: 1; grid-row: 2; padding-bottom: calc(var(--sp-3) + var(--safe-bottom)); }
+  .dock { grid-column: 2; grid-row: 2; align-self: end; padding-top: 0; }
+  .dock__actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dock__actions .btn--icon { width: 100%; }
+  .dock__actions .btn { padding-inline: var(--sp-1); }
+  .dock__actions .btn:not(.btn--icon) .btn__icon { display: none; }
+  .dock__metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dock__metrics > .btn { grid-column: 1 / -1; width: 100%; }
+  .dock__metrics .metric { padding-inline: var(--sp-1); }
+  .dock__metrics .metric__num { font-size: var(--fs-md); }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Also cover inline theme overrides and forced kit preview states. */
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: var(--dur-instant) !important;
+    animation-duration: var(--dur-instant) !important;
+    animation-iteration-count: 1 !important;
+  }
+}

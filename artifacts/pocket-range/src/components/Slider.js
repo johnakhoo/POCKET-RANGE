@@ -17,6 +17,7 @@ export function Slider({ label, min, max, step = 1, value = min, format = String
   const out = document.createElement('output');
   out.className = 'slider__value';
   out.htmlFor = id;
+  out.setAttribute('aria-live', 'off'); // Input aria-valuetext already speaks the same value.
   head.append(lab, out);
   const input = document.createElement('input');
   input.type = 'range';

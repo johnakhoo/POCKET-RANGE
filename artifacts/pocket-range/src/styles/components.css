@@ -101,7 +101,7 @@
 }
 .chip--neutral { background: var(--c-paper-sunk); color: var(--c-ink-soft); }
 .chip--forest { background: var(--c-forest); color: var(--c-on-forest); }
-.chip--accent { background: transparent; color: var(--c-accent); box-shadow: inset 0 0 0 1px currentColor; }
+.chip--accent { background: transparent; color: var(--c-accent-ink); box-shadow: var(--sh-chip); }
 .chip__dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 
 /* ---------- BottomSheet ---------- */
@@ -160,6 +160,8 @@
 .sheet.is-dragging .sheet__handle { cursor: grabbing; }
 .sheet__handle:focus-visible .sheet__grip { box-shadow: var(--sh-focus); }
 .sheet__handle:focus-visible { background: var(--c-paper-sunk); }
+.sheet__handle:focus { outline: var(--border-thick) solid var(--c-ink); outline-offset: calc(-1 * var(--border-thick)); }
+.sheet__handle:focus:not(:focus-visible) { outline: none; }
 .sheet--snap .sheet__head { flex: none; touch-action: auto; }
 .sheet__tools { display: flex; align-items: center; gap: var(--sp-1); }
 .sheet__tools .btn:disabled { opacity: 0.3; }

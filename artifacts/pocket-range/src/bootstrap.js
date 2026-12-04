@@ -1,6 +1,8 @@
 import { createThemeController } from './kit/ThemeController.js';
 import { createInspector } from './kit/Inspect.js';
 import './styles/inspect.css';
+import './styles/responsive.css';
+import { registerOffline } from './pwa/register.js';
 
 const theme = createThemeController();
 const inspect = createInspector();
@@ -36,6 +38,15 @@ if (route === '/kit') {
   meta.append(inspectBtn, kit);
   document.addEventListener('pocket-range:inspect-change', () => inspectBtn.setAttribute('aria-pressed', String(inspect.enabled)));
 }
+// Move focus as well as the viewport; the destination remains outside Tab order.
+document.querySelector('.skip-link')?.addEventListener('click', (event) => {
+  const target = document.querySelector(event.currentTarget.hash);
+  if (!target) return;
+  target.tabIndex = -1;
+  target.focus({ preventScroll: true });
+  target.scrollIntoView?.({ block: 'start', behavior: 'auto' });
+});
+if (import.meta.env.PROD) void registerOffline({ base });
 document.querySelector('meta[property="og:title"]')?.setAttribute('content', document.title);
 document.querySelector('meta[property="og:description"]')?.setAttribute('content', document.querySelector('meta[name="description"]').content);
 inspect.refresh();
